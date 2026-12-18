@@ -4,7 +4,7 @@ $load FL_IL,FL_ILJ,FL_ILK,FL_IK,FL_IJ,FL_INJ,FL_ILO,FL_ILR,FL_RP,FL_INTK,FL_INTJ
 $load serv_t,ge_t,gas_t,emax_t,emin_t,qmax_t,an_t,en_t,gam_t,sc_base,bn_t,br_t,bp_t,go_t,thmx_t
 $load thmn_t,chmx_t,chmn_t,ommx_t,ommn_t,sgmx_t,sgmn_t,tumx_t,tumn_t,romx_t,romn_t,kamx_t,kamn_t
 $load phi_t,xi_t,scn_t,scr_t,scp_t,v_year,alpha,tn,emtax_t,res_end_up,essc,tumx_dec,carpri_add
-$if %gen_band%==on $load EG,M_EG,egmx_t,egmn_t,eg_shr,eg_pen
+$if %gen_band%==on $load EG,M_EG,egmx_t,egmn_t,eg_shr,eg_pen,eg_adjmax,eg_adj_t
 $gdxin
 
 $setglobal T_INT 1
@@ -26,11 +26,14 @@ res_occ_p(R,I,L)$FL_IL(R,I,L)=0;
 res_end_p(MR,INT)$MR_INT(MR,INT)=0;
 res_serv_p(R,I,J)$FL_IJ(R,I,J)=0;
 dvpg_p(R,I,L,J,dummy2)$FL_ILJ(R,I,L,J)=0;
+$if %gen_band%==on egadj_p(R,EG)=0;
+$if %gen_band%==on egref_p(R,EG)=0;
 $else.load_prevyr
 $eval prev_year %calc_year%-%T_INT%
 $gdxin '%outputdir%/gams_output/gdx_primary/%scen_name%/%prev_year%.gdx'
 $load sc_load=sc,emax_ex_load=emax_ex,emax_ex_y_load=emax_ex_y
 $load ve_p=ve_l,vq_p=vq_l,vs_p=vs_l,vx_p=vx_l,vr_p=vr_l,vserv_p=vserv_l,res_occ_p=res_occ_l,res_end_p=res_end_l,res_serv_p=res_serv_l,dvpg_p=dvpg_l
+$if %gen_band%==on $load egadj_p=egadj,egref_p=egref
 $gdxin
 ;
 $endif.load_prevyr
