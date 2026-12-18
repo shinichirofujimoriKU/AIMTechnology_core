@@ -16,11 +16,13 @@ Positive Variables
     RES_SERV(R,I,J)         'slack variable service demand'
     DVPG(R,I,L,J,dummy2)    'dummy variable for hourly power generation change'
 $if %gen_band%==on VG(R,EG)         'generation by group'
+$if %gen_band%==on VGS(R,EG)        'generation receiving a negative cost adjustment'
 $if %gen_band%==on RES_EGX(R,EG)    'slack variable for generation above the band'
 $if %gen_band%==on RES_EGN(R,EG)    'slack variable for generation below the band'
 ;
 Equations
 $if %gen_band%==on EQ_EG(R,EG)      'generation by group'
+$if %gen_band%==on EQ_EGS(R,EG)     'generation receiving a negative cost adjustment'
 $if %gen_band%==on EQ_EGMX(R,EG)    'Max generation constraints'
 $if %gen_band%==on EQ_EGMN(R,EG)    'Min generation constraints'
     EQ_SVC(R,I,J)           'service demand calculation'
@@ -111,6 +113,8 @@ $ifthen.gen_band1 %gen_band%==on
 Alias (EG,EG1);
 EQ_EG(R,EG)..
     VG(R,EG) =e= sum((L,J)$(M_EG(EG,L,J) and FL_ILJ(R,'ELE',L,J)),(1+phi(R,'ELE',L,J))*a(R,'ELE',L,J)*VX(R,'ELE',L));
+EQ_EGS(R,EG)$(egcost(R,EG) lt 0)..
+    VG(R,EG) =g= VGS(R,EG);
 EQ_EGMX(R,EG)$egmx(R,EG)..
     egmx(R,EG)*(1-eg_shr+eg_shr*sum(EG1,VG(R,EG1)))+RES_EGX(R,EG) =g= VG(R,EG);
 EQ_EGMN(R,EG)$egmn(R,EG)..
@@ -122,7 +126,7 @@ EQ_TCE..
             +sum((R,I,L)$FL_IL(R,I,L),cn(R,I,L)*VR(R,I,L)+cp(R,I,L)*VP(R,I,L))
 $if %TECH_RETROFIT%==on +sum((R,I,L,L1)$FL_ILR(R,I,L,L1),sum(H$FL_LH(R,L,H),cr(R,I,L,L1,H)*VC(R,I,L,L1,H)))
             +sum((R,I,M),VQ(R,I,M)*sum(MG$M_MG(M,MG),sum(MQ$M_MQ(R,I,MQ),emtax(MQ,MG))))
-$if %gen_band%==on +sum((R,EG),RES_EGX(R,EG)+RES_EGN(R,EG))*eg_pen
+$if %gen_band%==on +sum((R,EG),RES_EGX(R,EG)+RES_EGN(R,EG))*eg_pen+sum((R,EG),VG(R,EG)*max(0,egcost(R,EG))+VGS(R,EG)*min(0,egcost(R,EG)))
             +sum((R,I,L,J,dummy2)$FL_DMPG2(R,I,L,J),DVPG(R,I,L,J,dummy2))*0.001;
 EQ_DMPG(R,I,L,J,L1,J1)$FL_DMPG(R,I,L,J,L1,J1)..
     (1+phi(R,I,L,J))*a(R,I,L,J)*VX(R,I,L)+DVPG(R,I,L,J,'1') =e= (1+phi(R,I,L1,J1))*a(R,I,L1,J1)*VX(R,I,L1)+DVPG(R,I,L1,J1,'2');
@@ -135,7 +139,7 @@ $if %TECH_RETROFIT%==on EQ_STRMX,EQ_STRMN,
     EQ_OCC,
     EQ_STK,EQ_STR,EQ_STP,
     EQ_EMISS,EQ_GEC,
-$if %gen_band%==on EQ_EG,EQ_EGMX,EQ_EGMN,
+$if %gen_band%==on EQ_EG,EQ_EGS,EQ_EGMX,EQ_EGMN,
     EQ_TCE
     EQ_DMPG
     /
@@ -243,6 +247,8 @@ tumn(R,I,ML)$sum(L$M_ML(ML,L),FL_IL(R,I,L))                     =tumn_t(R,I,ML,'
 
 $if %gen_band%==on egmx(R,EG)                                   =egmx_t(R,EG,'%calc_year%');
 $if %gen_band%==on egmn(R,EG)                                   =egmn_t(R,EG,'%calc_year%');
+* after the last year of the band its marginal values are kept as cost adjustments
+$if %gen_band%==on egcost(R,EG)                                 =egadj_p(R,EG)*eg_adj_t('%calc_year%')$(not sum(EG1,egmx(R,EG1)));
 emtax(MQ,MG)                                                    =emtax_t(MQ,MG,'%calc_year%');
 $if %ndc_cont%==on $ife %calc_year%>2030 $include '%1/inc_prog/ndc_cont.gms'
 $if %keep_carpri%==on emtax('%gas_sector%','%gas_type%')$(%calc_year% gt %cp_const_y%)=cp_const;
@@ -256,6 +262,7 @@ emax(ME,MK)$(K_EXRES(MK) and %calc_year% gt %start_year%)       =emax_ex_y_load(
 
 RES_END.up(MR,INT)$MR_INT(MR,INT)                               =res_end_up(MR,INT,'%calc_year%');
 RES_OCC.fx(R,'ELE',ELE_CAP_VRE)                                 =0;
+$if %gen_band%==on VGS.up(R,EG)                                 =egref_p(R,EG);
 VP.fx(R,I,L)$(FL_IL(R,I,L) and not FL_RP(R,I,L))                =0;
 $if %reg_mode%==GLOBAL  VE.lo(R,I,K)$FL_IK(R,I,K)               =0;
 $if %reg_mode%==JPN     VE.lo(R,I,K)$FL_NOTINT_K(K)             =0;
@@ -310,6 +317,13 @@ dvpg_l(R,I,L,J,dummy2)$FL_ILJ(R,I,L,J)=DVPG.l(R,I,L,J,dummy2);
 $if %gen_band%==on vg_l(R,EG)       =VG.l(R,EG);
 $if %gen_band%==on res_egx_l(R,EG)  =RES_EGX.l(R,EG);
 $if %gen_band%==on res_egn_l(R,EG)  =RES_EGN.l(R,EG);
+$ifthen.gen_band2 %gen_band%==on
+egadj_raw(R,EG)                     =EQ_EGMX.m(R,EG)+EQ_EGMN.m(R,EG)-eg_shr*sum(EG1,egmx(R,EG1)*EQ_EGMX.m(R,EG1)+egmn(R,EG1)*EQ_EGMN.m(R,EG1));
+egadj(R,EG)                         =egadj_p(R,EG);
+egref(R,EG)                         =egref_p(R,EG);
+egref(R,EG)$sum(EG1,egmx(R,EG1))    =VG.l(R,EG);
+egadj(R,EG)$sum(EG1,egmx(R,EG1))    =max(-eg_adjmax,min(eg_adjmax,egadj_raw(R,EG)));
+$endif.gen_band2
 ssc_unload(R,I,L,H)$(FL_IL(R,I,L) and v_year(H) le %calc_year%) $=ssc(R,I,L,H);
 eq_eng_m(R,I,K)$FL_IK(R,I,K)        =EQ_ENG.m(R,I,K);
 eq_svc_m(R,I,J)$FL_IJ(R,I,J)        =EQ_SVC.m(R,I,J);
