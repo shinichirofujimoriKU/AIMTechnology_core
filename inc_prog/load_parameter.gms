@@ -4,6 +4,7 @@ $load FL_IL,FL_ILJ,FL_ILK,FL_IK,FL_IJ,FL_INJ,FL_ILO,FL_ILR,FL_RP,FL_INTK,FL_INTJ
 $load serv_t,ge_t,gas_t,emax_t,emin_t,qmax_t,an_t,en_t,gam_t,sc_base,bn_t,br_t,bp_t,go_t,thmx_t
 $load thmn_t,chmx_t,chmn_t,ommx_t,ommn_t,sgmx_t,sgmn_t,tumx_t,tumn_t,romx_t,romn_t,kamx_t,kamn_t
 $load phi_t,xi_t,scn_t,scr_t,scp_t,v_year,alpha,tn,emtax_t,res_end_up,essc,tumx_dec,carpri_add
+$if %gen_band%==on $load EG,M_EG,egmx_t,egmn_t,eg_shr,eg_pen
 $gdxin
 
 $setglobal T_INT 1

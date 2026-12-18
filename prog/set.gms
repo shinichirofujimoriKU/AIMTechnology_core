@@ -45,6 +45,8 @@ Set
     FL_INTJ(INT,J)
     FL_NOTINT_K(K)
     FL_NOTINT_J(J)
+$if %gen_band%==on EG       'generation group for the generation band'
+$if %gen_band%==on M_EG(EG,L,J) 'generation group mapping to device and output'
     FL_DMPG(R,I,L,J,L,J)
     FL_DMPG2(R,I,L,J)
     FL_LH(R,L,H)            'technology cohort term'
