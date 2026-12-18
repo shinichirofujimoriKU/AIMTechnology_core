@@ -9,6 +9,14 @@ Parameters
     age(H)              'Age of device'
     beta(L)             'shape parameter for Weibull'
     tn(R,L)             'lifetime of device'
+$ifthen.gen_band %gen_band%==on
+    egmx_t(R,EG,H)      'upper bound of generation in PJ or in share of total generation'
+    egmn_t(R,EG,H)      'lower bound of generation in PJ or in share of total generation'
+    egmx(R,EG)          'upper bound of generation in the calculation year'
+    egmn(R,EG)          'lower bound of generation in the calculation year'
+    eg_shr              'one if the generation bounds are shares and zero if they are in PJ'
+    eg_pen              'penalty on generation outside the band in USD per GJ'
+$endif.gen_band
     tr(R,L,H)           'expected lifetime of device retrofit'
     alpha(R,I,L)        'discount rate'
     gam(R,I,L)          'activity use level'
