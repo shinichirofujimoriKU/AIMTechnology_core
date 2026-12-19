@@ -46,6 +46,8 @@ Set
     FL_NOTINT_K(K)
     FL_NOTINT_J(J)
 $if %gen_band%==on EG       'generation group for the generation band'
+$if %gen_band%==on M_EGCAP(EG,L) 'generation group mapping to wind and solar capacity'
+$if %gen_band%==on MK_EG(MK) 'energy supply limits released in the years of the generation band'
 $if %gen_band%==on M_EG(EG,L,J) 'generation group mapping to device and output'
     FL_DMPG(R,I,L,J,L,J)
     FL_DMPG2(R,I,L,J)
