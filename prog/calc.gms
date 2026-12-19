@@ -126,6 +126,7 @@ EQ_TCE..
             +sum((R,I,L)$FL_IL(R,I,L),cn(R,I,L)*VR(R,I,L)+cp(R,I,L)*VP(R,I,L))
 $if %TECH_RETROFIT%==on +sum((R,I,L,L1)$FL_ILR(R,I,L,L1),sum(H$FL_LH(R,L,H),cr(R,I,L,L1,H)*VC(R,I,L,L1,H)))
             +sum((R,I,M),VQ(R,I,M)*sum(MG$M_MG(M,MG),sum(MQ$M_MQ(R,I,MQ),emtax(MQ,MG))))
+$if %gen_band%==on +sum((R,ELE_CAP_VRE)$FL_IL(R,'ELE',ELE_CAP_VRE),RES_OCC(R,'ELE',ELE_CAP_VRE)*a(R,'ELE',ELE_CAP_VRE,'EE_YTL'))*eg_idc
 $if %gen_band%==on +sum((R,EG),RES_EGX(R,EG)+RES_EGN(R,EG))*eg_pen+sum((R,EG),VG(R,EG)*max(0,egcost(R,EG))+VGS(R,EG)*min(0,egcost(R,EG)))
             +sum((R,I,L,J,dummy2)$FL_DMPG2(R,I,L,J),DVPG(R,I,L,J,dummy2))*0.001;
 EQ_DMPG(R,I,L,J,L1,J1)$FL_DMPG(R,I,L,J,L1,J1)..
@@ -249,6 +250,8 @@ $if %gen_band%==on egmx(R,EG)                                   =egmx_t(R,EG,'%c
 $if %gen_band%==on egmn(R,EG)                                   =egmn_t(R,EG,'%calc_year%');
 * after the last year of the band its marginal values are kept as cost adjustments
 $if %gen_band%==on egcost(R,EG)                                 =egadj_p(R,EG)*eg_adj_t('%calc_year%')$(not sum(EG1,egmx(R,EG1)));
+* the idle share of wind and solar power in that year is carried over in the same way
+$if %gen_band%==on gam(R,'ELE',ELE_CAP_VRE)$(FL_IL(R,'ELE',ELE_CAP_VRE) and not sum(EG1,egmx(R,EG1))) =(1+gam(R,'ELE',ELE_CAP_VRE))*(1-sum(EG$M_EGCAP(EG,ELE_CAP_VRE),egidle_p(R,EG))*eg_adj_t('%calc_year%'))-1;
 emtax(MQ,MG)                                                    =emtax_t(MQ,MG,'%calc_year%');
 $if %ndc_cont%==on $ife %calc_year%>2030 $include '%1/inc_prog/ndc_cont.gms'
 $if %keep_carpri%==on emtax('%gas_sector%','%gas_type%')$(%calc_year% gt %cp_const_y%)=cp_const;
@@ -258,10 +261,15 @@ emax(ME,MK)$(K_EXRES(MK) and %calc_year% eq %start_year%)       =emax_t(ME,MK,'%
 emax_ex(ME,MK)$(K_EXRES(MK) and %calc_year% gt %start_year%)    =emax_ex_load(ME,MK);
 emax(ME,MK)$(K_EXRES(MK) and %calc_year% gt %start_year%)       =emax_ex_y_load(ME,MK);
 
+* limits on power supply which can conflict with the band are released in its years
+$if %gen_band%==on emax(ME,MK_EG)$eg_relax_t('%calc_year%')     =inf;
+$if %gen_band%==on emin(ME,MK_EG)$eg_relax_t('%calc_year%')     =0;
+
 * bound settings
 
 RES_END.up(MR,INT)$MR_INT(MR,INT)                               =res_end_up(MR,INT,'%calc_year%');
 RES_OCC.fx(R,'ELE',ELE_CAP_VRE)                                 =0;
+$if %gen_band%==on RES_OCC.up(R,'ELE',ELE_CAP_VRE)$eg_relax_t('%calc_year%')=inf;
 $if %gen_band%==on VGS.up(R,EG)                                 =egref_p(R,EG);
 VP.fx(R,I,L)$(FL_IL(R,I,L) and not FL_RP(R,I,L))                =0;
 $if %reg_mode%==GLOBAL  VE.lo(R,I,K)$FL_IK(R,I,K)               =0;
@@ -321,8 +329,17 @@ $ifthen.gen_band2 %gen_band%==on
 egadj_raw(R,EG)                     =EQ_EGMX.m(R,EG)+EQ_EGMN.m(R,EG)-eg_shr*sum(EG1,egmx(R,EG1)*EQ_EGMX.m(R,EG1)+egmn(R,EG1)*EQ_EGMN.m(R,EG1));
 egadj(R,EG)                         =egadj_p(R,EG);
 egref(R,EG)                         =egref_p(R,EG);
+egidle(R,EG)                        =egidle_p(R,EG);
+egidle(R,EG)$sum(EG1,egmx(R,EG1))   =0;
+egidle(R,EG)$(eg_adjmax and sum(EG1,egmx(R,EG1)) and sum(L$M_EGCAP(EG,L),a(R,'ELE',L,'EE_YTL')*VS.l(R,'ELE',L)))
+                                    =sum(L$M_EGCAP(EG,L),a(R,'ELE',L,'EE_YTL')*RES_OCC.l(R,'ELE',L))/sum(L$M_EGCAP(EG,L),a(R,'ELE',L,'EE_YTL')*VS.l(R,'ELE',L));
 egref(R,EG)$sum(EG1,egmx(R,EG1))    =VG.l(R,EG);
-egadj(R,EG)$sum(EG1,egmx(R,EG1))    =max(-eg_adjmax,min(eg_adjmax,egadj_raw(R,EG)));
+* the limit applies only where the band is not met because the marginal value is then the penalty
+eg_mgmx(R,EG)                       =EQ_EGMX.m(R,EG);
+eg_mgmn(R,EG)                       =EQ_EGMN.m(R,EG);
+eg_mgmx(R,EG)$(RES_EGX.l(R,EG) gt 1e-4)=max(-eg_adjmax,min(eg_adjmax,EQ_EGMX.m(R,EG)));
+eg_mgmn(R,EG)$(RES_EGN.l(R,EG) gt 1e-4)=max(-eg_adjmax,min(eg_adjmax,EQ_EGMN.m(R,EG)));
+egadj(R,EG)$sum(EG1,egmx(R,EG1))    =(eg_mgmx(R,EG)+eg_mgmn(R,EG)-eg_shr*sum(EG1,egmx(R,EG1)*eg_mgmx(R,EG1)+egmn(R,EG1)*eg_mgmn(R,EG1)))$eg_adjmax;
 $endif.gen_band2
 ssc_unload(R,I,L,H)$(FL_IL(R,I,L) and v_year(H) le %calc_year%) $=ssc(R,I,L,H);
 eq_eng_m(R,I,K)$FL_IK(R,I,K)        =EQ_ENG.m(R,I,K);
