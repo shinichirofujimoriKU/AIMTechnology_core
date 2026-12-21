@@ -5,6 +5,7 @@ $load serv_t,ge_t,gas_t,emax_t,emin_t,qmax_t,an_t,en_t,gam_t,sc_base,bn_t,br_t,b
 $load thmn_t,chmx_t,chmn_t,ommx_t,ommn_t,sgmx_t,sgmn_t,tumx_t,tumn_t,romx_t,romn_t,kamx_t,kamn_t
 $load phi_t,xi_t,scn_t,scr_t,scp_t,v_year,alpha,tn,emtax_t,res_end_up,essc,tumx_dec,carpri_add
 $if %gen_band%==on $load EG,M_EG,egmx_t,egmn_t,eg_shr,eg_pen,eg_adjmax,eg_adj_t,MK_EG,eg_relax_t,M_EGCAP,eg_idc
+$if %bld_band%==on $load BG,M_BG,BGF,L_BGBAN,I_BG,bgmx_t,bgmn_t,bg_on_t,bg_pen,bg_adjmax,bg_adj_t
 $gdxin
 
 $setglobal T_INT 1
@@ -29,12 +30,15 @@ dvpg_p(R,I,L,J,dummy2)$FL_ILJ(R,I,L,J)=0;
 $if %gen_band%==on egadj_p(R,EG)=0;
 $if %gen_band%==on egref_p(R,EG)=0;
 $if %gen_band%==on egidle_p(R,EG)=0;
+$if %bld_band%==on bgadj_p(R,BG)=0;
+$if %bld_band%==on bgref_p(R,BG)=0;
 $else.load_prevyr
 $eval prev_year %calc_year%-%T_INT%
 $gdxin '%outputdir%/gams_output/gdx_primary/%scen_name%/%prev_year%.gdx'
 $load sc_load=sc,emax_ex_load=emax_ex,emax_ex_y_load=emax_ex_y
 $load ve_p=ve_l,vq_p=vq_l,vs_p=vs_l,vx_p=vx_l,vr_p=vr_l,vserv_p=vserv_l,res_occ_p=res_occ_l,res_end_p=res_end_l,res_serv_p=res_serv_l,dvpg_p=dvpg_l
 $if %gen_band%==on $load egadj_p=egadj,egref_p=egref,egidle_p=egidle
+$if %bld_band%==on $load bgadj_p=bgadj,bgref_p=bgref
 $gdxin
 ;
 $endif.load_prevyr

@@ -49,6 +49,11 @@ $if %gen_band%==on EG       'generation group for the generation band'
 $if %gen_band%==on M_EGCAP(EG,L) 'generation group mapping to wind and solar capacity'
 $if %gen_band%==on MK_EG(MK) 'energy supply limits released in the years of the generation band'
 $if %gen_band%==on M_EG(EG,L,J) 'generation group mapping to device and output'
+$if %bld_band%==on BG       'share group in buildings'
+$if %bld_band%==on M_BG(BG,I,J,L) 'share group mapping to service and devices'
+$if %bld_band%==on BGF(BG)  'share groups by fuel'
+$if %bld_band%==on L_BGBAN(L) 'devices not installed in the years of the share band'
+$if %bld_band%==on I_BG(I)  'sectors of the share groups'
     FL_DMPG(R,I,L,J,L,J)
     FL_DMPG2(R,I,L,J)
     FL_LH(R,L,H)            'technology cohort term'

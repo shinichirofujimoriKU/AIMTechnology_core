@@ -31,6 +31,23 @@ $ifthen.gen_band %gen_band%==on
     egadj_raw(R,EG)     'cost adjustment before applying the limit'
     egcost(R,EG)        'cost adjustment used in the objective function in the calculation year'
 $endif.gen_band
+$ifthen.bld_band %bld_band%==on
+    bgmx_t(R,BG,H)      'upper bound of the share of the group in the service'
+    bgmn_t(R,BG,H)      'lower bound of the share of the group in the service'
+    bgmx(R,BG)          'upper bound of the share in the calculation year'
+    bgmn(R,BG)          'lower bound of the share in the calculation year'
+    bg_on_t(H)          'one in the years of the share band'
+    bg_pen              'penalty on service output outside the band in USD per GJ'
+    bg_adjmax           'limit of the marginal value in USD per GJ where the band is not met (zero for no adjustment)'
+    bg_adj_t(H)         'fraction of the cost adjustment applied in each year'
+    bg_mgmx(R,BG)       'marginal value of the upper band'
+    bg_mgmn(R,BG)       'marginal value of the lower band'
+    bgadj(R,BG)         'cost adjustment by fuel group from the marginal values of the band in USD per GJ'
+    bgadj_p(R,BG)       'cost adjustment in the previous year'
+    bgref(R,BG)         'service output in the last year of the band in PJ (limit of the output receiving a negative adjustment)'
+    bgref_p(R,BG)       'service output in the last year of the band in PJ from the previous year file'
+    bgcost(R,BG)        'cost adjustment used in the objective function in the calculation year'
+$endif.bld_band
     tr(R,L,H)           'expected lifetime of device retrofit'
     alpha(R,I,L)        'discount rate'
     gam(R,I,L)          'activity use level'
