@@ -6,6 +6,7 @@ $load thmn_t,chmx_t,chmn_t,ommx_t,ommn_t,sgmx_t,sgmn_t,tumx_t,tumn_t,romx_t,romn
 $load phi_t,xi_t,scn_t,scr_t,scp_t,v_year,alpha,tn,emtax_t,res_end_up,essc,tumx_dec,carpri_add
 $if %gen_band%==on $load EG,M_EG,egmx_t,egmn_t,eg_shr,eg_pen,eg_adjmax,eg_adj_t,MK_EG,eg_relax_t,M_EGCAP,eg_idc
 $if %bld_band%==on $load BG,M_BG,BGF,L_BGBAN,I_BG,bgmx_t,bgmn_t,bg_on_t,bg_pen,bg_adjmax,bg_adj_t
+$if %en_adj%==on $load en_mul_t,en_add_t
 $gdxin
 
 $setglobal T_INT 1
