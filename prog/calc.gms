@@ -31,8 +31,8 @@ $if %gen_band%==on EQ_EGMX(R,EG)    'Max generation constraints'
 $if %gen_band%==on EQ_EGMN(R,EG)    'Min generation constraints'
 $if %bld_band%==on EQ_BG(R,BG)      'service output by share group'
 $if %bld_band%==on EQ_BGS(R,BG)     'service output receiving a negative cost adjustment'
-$if %bld_band%==on EQ_BGMX(R,BG)    'Max share constraints in buildings'
-$if %bld_band%==on EQ_BGMN(R,BG)    'Min share constraints in buildings'
+$if %bld_band%==on EQ_BGMX(R,BG)    'Max share constraints of the share groups'
+$if %bld_band%==on EQ_BGMN(R,BG)    'Min share constraints of the share groups'
     EQ_SVC(R,I,J)           'service demand calculation'
     EQ_SDC(R,I,J)           'service demand balances'
     EQ_ENG(R,I,K)           'energy balances'
@@ -294,7 +294,7 @@ bgmx(R,BG)                                                      =bgmx_t(R,BG,'%c
 bgmn(R,BG)                                                      =bgmn_t(R,BG,'%calc_year%');
 * after the last year of the band its marginal values are kept as cost adjustments
 bgcost(R,BG)                                                    =bgadj_p(R,BG)*bg_adj_t('%calc_year%')$(not bg_on_t('%calc_year%'));
-* other limits in buildings are released in the years of the band, and only the devices of the band can be installed
+* other limits in the sectors of the groups are released in the years of the band, and only the devices of the band can be installed
 ommx(R,I_BG,N,J)$bg_on_t('%calc_year%')                         =0;
 ommn(R,I_BG,N,J)$bg_on_t('%calc_year%')                         =0;
 thmx(R,I_BG,L,J)$bg_on_t('%calc_year%')                         =0;
