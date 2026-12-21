@@ -211,6 +211,8 @@ year_inf                            =%endyr%;
 $batinclude %f_interp% emax 'ME,MK'     emax_t  'ME,MK'     'not K_EXRES(MK)'  
 $batinclude %f_interp% a    'R,I,L,J'   an_t    'R,I,L,J'   'FL_ILJ(R,I,L,J)'
 $batinclude %f_interp% e    'R,I,L,K'   en_t    'R,I,L,K'   'FL_ILK(R,I,L,K)'
+$if %en_adj%==on e(R,I,L,K)$en_mul_t(R,I,L,K,'%calc_year%')=e(R,I,L,K)*en_mul_t(R,I,L,K,'%calc_year%');
+$if %en_adj%==on e(R,I,L,K)$en_add_t(R,I,L,K,'%calc_year%')=e(R,I,L,K)+en_add_t(R,I,L,K,'%calc_year%');
 $batinclude %f_interp% romx 'R,I,L'     romx_t  'R,I,L'     'FL_IL(R,I,L)'
 $batinclude %f_interp% romn 'R,I,L'     romn_t  'R,I,L'     'FL_IL(R,I,L)'
 $batinclude %f_interp% phi  'R,I,L,J'   phi_t   'R,I,L,J'   'FL_ILJ(R,I,L,J)'

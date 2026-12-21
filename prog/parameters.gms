@@ -48,6 +48,8 @@ $ifthen.bld_band %bld_band%==on
     bgref_p(R,BG)       'service output in the last year of the band in PJ from the previous year file'
     bgcost(R,BG)        'cost adjustment used in the objective function in the calculation year'
 $endif.bld_band
+$if %en_adj%==on en_mul_t(R,I,L,K,H) 'multiplier of energy inputs in each year'
+$if %en_adj%==on en_add_t(R,I,L,K,H) 'energy inputs added per unit of activity in each year (negative)'
     tr(R,L,H)           'expected lifetime of device retrofit'
     alpha(R,I,L)        'discount rate'
     gam(R,I,L)          'activity use level'
