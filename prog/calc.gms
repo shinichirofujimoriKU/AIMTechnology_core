@@ -213,6 +213,24 @@ $batinclude %f_interp% a    'R,I,L,J'   an_t    'R,I,L,J'   'FL_ILJ(R,I,L,J)'
 $batinclude %f_interp% e    'R,I,L,K'   en_t    'R,I,L,K'   'FL_ILK(R,I,L,K)'
 $if %en_adj%==on e(R,I,L,K)$en_mul_t(R,I,L,K,'%calc_year%')=e(R,I,L,K)*en_mul_t(R,I,L,K,'%calc_year%');
 $if %en_adj%==on e(R,I,L,K)$en_add_t(R,I,L,K,'%calc_year%')=e(R,I,L,K)+en_add_t(R,I,L,K,'%calc_year%');
+$ifthen.gen_eff %gen_eff%==on
+* Fuel inputs of power plants are scaled by generation group so that the average net efficiency (generation of the group
+* in the previous year over the fuel input at the activity of that year) meets the IEA up to GEN_IEA_END
+* (inc_prog/power/gen_iea.gms). The activity of the plants M_EGL exceeds the generation (by about 7% for coal), so the
+* generation is taken from the band (vg_p). eg_effref is used where the previous year has no generation.
+* The factor of GEN_IEA_END is kept in later years and fades with eg_effw_t.
+egeff_gen(R,EG)     =vg_p(R,EG);
+egeff_mix(R,EG)     =eg_effref(R,EG);
+egeff_mix(R,EG)$(egeff_gen(R,EG) gt 1 and sum((L,K)$(M_EGL(EG,L) and M_EGK(EG,K) and FL_ILK(R,'ELE',L,K)),vx_p(R,'ELE',L)*e(R,'ELE',L,K)) lt 0)
+                    =-egeff_gen(R,EG)/sum((L,K)$(M_EGL(EG,L) and M_EGK(EG,K) and FL_ILK(R,'ELE',L,K)),vx_p(R,'ELE',L)*e(R,'ELE',L,K));
+egmul(R,EG)         =egmul_p(R,EG);
+egmul(R,EG)$(eg_eff_t(R,EG,'%calc_year%') and egeff_mix(R,EG))=egeff_mix(R,EG)/eg_eff_t(R,EG,'%calc_year%');
+e(R,'ELE',L,K)$(FL_ILK(R,'ELE',L,K) and sum(EG$(M_EGL(EG,L) and M_EGK(EG,K) and egmul(R,EG)),1))
+                    =e(R,'ELE',L,K)*sum(EG$(M_EGL(EG,L) and M_EGK(EG,K)),1+(egmul(R,EG)-1)*eg_effw_t('%calc_year%'));
+* the captured CO2 of plants with CCS follows the fuel input, so that the capture rate is kept
+e(R,'ELE',L,K_EGCO2)$(FL_ILK(R,'ELE',L,K_EGCO2) and sum(EG$(M_EGL(EG,L) and egmul(R,EG)),1))
+                    =e(R,'ELE',L,K_EGCO2)*sum(EG$M_EGL(EG,L),1+(egmul(R,EG)-1)*eg_effw_t('%calc_year%'));
+$endif.gen_eff
 $batinclude %f_interp% romx 'R,I,L'     romx_t  'R,I,L'     'FL_IL(R,I,L)'
 $batinclude %f_interp% romn 'R,I,L'     romn_t  'R,I,L'     'FL_IL(R,I,L)'
 $batinclude %f_interp% phi  'R,I,L,J'   phi_t   'R,I,L,J'   'FL_ILJ(R,I,L,J)'
