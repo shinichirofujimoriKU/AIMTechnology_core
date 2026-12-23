@@ -30,6 +30,16 @@ $ifthen.gen_band %gen_band%==on
     egref_p(R,EG)       'generation in the last year of the band in PJ from the previous year file'
     egadj_raw(R,EG)     'cost adjustment before applying the limit'
     egcost(R,EG)        'cost adjustment used in the objective function in the calculation year'
+$ifthen.gen_eff %gen_eff%==on
+    eg_eff_t(R,EG,H)    'target net efficiency of power plants by generation group'
+    eg_effw_t(H)        'weight of the efficiency factor in each year'
+    eg_effref(R,EG)     'efficiency used where the previous year has no generation'
+    egeff_gen(R,EG)     'generation of the previous year in PJ'
+    vg_p(R,EG)          'generation by group in the previous year in PJ'
+    egeff_mix(R,EG)     'average efficiency at the activity of the previous year before the factor'
+    egmul(R,EG)         'factor on the fuel inputs of power plants'
+    egmul_p(R,EG)       'factor in the previous year'
+$endif.gen_eff
 $endif.gen_band
 $ifthen.bld_band %bld_band%==on
     bgmx_t(R,BG,H)      'upper bound of the share of the group in the service'
