@@ -19,6 +19,9 @@ $if %gen_band%==on VG(R,EG)         'generation by group'
 $if %gen_band%==on VGS(R,EG)        'generation receiving a negative cost adjustment'
 $if %gen_band%==on RES_EGX(R,EG)    'slack variable for generation above the band'
 $if %gen_band%==on RES_EGN(R,EG)    'slack variable for generation below the band'
+$if %cap_band%==on RES_CPX(R,EG)    'slack variable for wind and solar capacity above the band'
+$if %cap_band%==on RES_CPN(R,EG)    'slack variable for wind and solar capacity below the band'
+$if %cap_band%==on VRS(R,EG)        'new wind and solar capacity receiving a negative cost adjustment'
 $if %bld_band%==on VB(R,BG)         'service output by share group'
 $if %bld_band%==on VBS(R,BG)        'service output receiving a negative cost adjustment'
 $if %bld_band%==on RES_BGX(R,BG)    'slack variable for output above the share band'
@@ -29,6 +32,9 @@ $if %gen_band%==on EQ_EG(R,EG)      'generation by group'
 $if %gen_band%==on EQ_EGS(R,EG)     'generation receiving a negative cost adjustment'
 $if %gen_band%==on EQ_EGMX(R,EG)    'Max generation constraints'
 $if %gen_band%==on EQ_EGMN(R,EG)    'Min generation constraints'
+$if %cap_band%==on EQ_CPMX(R,EG)    'Max wind and solar capacity constraints'
+$if %cap_band%==on EQ_CPMN(R,EG)    'Min wind and solar capacity constraints'
+$if %cap_band%==on EQ_CPS(R,EG)     'new capacity receiving a negative cost adjustment'
 $if %bld_band%==on EQ_BG(R,BG)      'service output by share group'
 $if %bld_band%==on EQ_BGS(R,BG)     'service output receiving a negative cost adjustment'
 $if %bld_band%==on EQ_BGMX(R,BG)    'Max share constraints of the share groups'
@@ -128,6 +134,14 @@ EQ_EGMX(R,EG)$egmx(R,EG)..
 EQ_EGMN(R,EG)$egmn(R,EG)..
     egmn(R,EG)*(1-eg_shr+eg_shr*sum(EG1,VG(R,EG1)))-RES_EGN(R,EG) =l= VG(R,EG);
 $endif.gen_band1
+$ifthen.cap_band1 %cap_band%==on
+EQ_CPMX(R,EG)$cpmx(R,EG)..
+    cpmx(R,EG)+RES_CPX(R,EG) =g= sum(L$(M_EGCAP(EG,L) and FL_IL(R,'ELE',L)),VS(R,'ELE',L));
+EQ_CPMN(R,EG)$cpmn(R,EG)..
+    cpmn(R,EG)-RES_CPN(R,EG) =l= sum(L$(M_EGCAP(EG,L) and FL_IL(R,'ELE',L)),VS(R,'ELE',L));
+EQ_CPS(R,EG)$(cpcost(R,EG) lt 0)..
+    sum(L$(M_EGCAP(EG,L) and FL_IL(R,'ELE',L)),VR(R,'ELE',L)) =g= VRS(R,EG);
+$endif.cap_band1
 $ifthen.bld_band1 %bld_band%==on
 Alias (BG,BG1);
 EQ_BG(R,BG)..
@@ -147,6 +161,7 @@ $if %TECH_RETROFIT%==on +sum((R,I,L,L1)$FL_ILR(R,I,L,L1),sum(H$FL_LH(R,L,H),cr(R
             +sum((R,I,M),VQ(R,I,M)*sum(MG$M_MG(M,MG),sum(MQ$M_MQ(R,I,MQ),emtax(MQ,MG))))
 $if %gen_band%==on +sum((R,ELE_CAP_VRE)$FL_IL(R,'ELE',ELE_CAP_VRE),RES_OCC(R,'ELE',ELE_CAP_VRE)*a(R,'ELE',ELE_CAP_VRE,'EE_YTL'))*eg_idc
 $if %gen_band%==on +sum((R,EG),RES_EGX(R,EG)+RES_EGN(R,EG))*eg_pen+sum((R,EG),VG(R,EG)*max(0,egcost(R,EG))+VGS(R,EG)*min(0,egcost(R,EG)))
+$if %cap_band%==on +sum((R,EG),RES_CPX(R,EG)+RES_CPN(R,EG))*cp_pen+sum((R,EG),sum(L$(M_EGCAP(EG,L) and FL_IL(R,'ELE',L)),VR(R,'ELE',L))*max(0,cpcost(R,EG))+VRS(R,EG)*min(0,cpcost(R,EG)))
 $if %bld_band%==on +sum((R,BG),RES_BGX(R,BG)+RES_BGN(R,BG))*bg_pen+sum((R,BG),VB(R,BG)*max(0,bgcost(R,BG))+VBS(R,BG)*min(0,bgcost(R,BG)))
             +sum((R,I,L,J,dummy2)$FL_DMPG2(R,I,L,J),DVPG(R,I,L,J,dummy2))*0.001;
 EQ_DMPG(R,I,L,J,L1,J1)$FL_DMPG(R,I,L,J,L1,J1)..
@@ -161,6 +176,7 @@ $if %TECH_RETROFIT%==on EQ_STRMX,EQ_STRMN,
     EQ_STK,EQ_STR,EQ_STP,
     EQ_EMISS,EQ_GEC,
 $if %gen_band%==on EQ_EG,EQ_EGS,EQ_EGMX,EQ_EGMN,
+$if %cap_band%==on EQ_CPMX,EQ_CPMN,EQ_CPS,
 $if %bld_band%==on EQ_BG,EQ_BGS,EQ_BGMX,EQ_BGMN,
     EQ_TCE
     EQ_DMPG
@@ -294,6 +310,10 @@ $if %gen_band%==on egmx(R,EG)                                   =egmx_t(R,EG,'%c
 $if %gen_band%==on egmn(R,EG)                                   =egmn_t(R,EG,'%calc_year%');
 * after the last year of the band its marginal values are kept as cost adjustments
 $if %gen_band%==on egcost(R,EG)                                 =egadj_p(R,EG)*eg_adj_t('%calc_year%')$(not sum(EG1,egmx(R,EG1)));
+* the same for the capacity band of wind and solar power, whose adjustment applies to new capacity
+$if %cap_band%==on cpmx(R,EG)                                   =cpmx_t(R,EG,'%calc_year%');
+$if %cap_band%==on cpmn(R,EG)                                   =cpmn_t(R,EG,'%calc_year%');
+$if %cap_band%==on cpcost(R,EG)                                 =cpadj_p(R,EG)*cp_adj_t('%calc_year%')$(not cp_on_t('%calc_year%'));
 * the idle share of wind and solar power in that year is carried over in the same way
 $if %gen_band%==on gam(R,'ELE',ELE_CAP_VRE)$(FL_IL(R,'ELE',ELE_CAP_VRE) and not sum(EG1,egmx(R,EG1))) =(1+gam(R,'ELE',ELE_CAP_VRE))*(1-sum(EG$M_EGCAP(EG,ELE_CAP_VRE),egidle_p(R,EG))*eg_adj_t('%calc_year%'))-1;
 emtax(MQ,MG)                                                    =emtax_t(MQ,MG,'%calc_year%');
@@ -335,6 +355,7 @@ RES_END.up(MR,INT)$MR_INT(MR,INT)                               =res_end_up(MR,I
 RES_OCC.fx(R,'ELE',ELE_CAP_VRE)                                 =0;
 $if %gen_band%==on RES_OCC.up(R,'ELE',ELE_CAP_VRE)$eg_relax_t('%calc_year%')=inf;
 $if %gen_band%==on VGS.up(R,EG)                                 =egref_p(R,EG);
+$if %cap_band%==on VRS.up(R,EG)                                 =cpref_p(R,EG);
 VP.fx(R,I,L)$(FL_IL(R,I,L) and not FL_RP(R,I,L))                =0;
 $if %reg_mode%==GLOBAL  VE.lo(R,I,K)$FL_IK(R,I,K)               =0;
 $if %reg_mode%==JPN     VE.lo(R,I,K)$FL_NOTINT_K(K)             =0;
@@ -405,6 +426,22 @@ eg_mgmx(R,EG)$(RES_EGX.l(R,EG) gt 1e-4)=max(-eg_adjmax,min(eg_adjmax,EQ_EGMX.m(R
 eg_mgmn(R,EG)$(RES_EGN.l(R,EG) gt 1e-4)=max(-eg_adjmax,min(eg_adjmax,EQ_EGMN.m(R,EG)));
 egadj(R,EG)$sum(EG1,egmx(R,EG1))    =(eg_mgmx(R,EG)+eg_mgmn(R,EG)-eg_shr*sum(EG1,egmx(R,EG1)*eg_mgmx(R,EG1)+egmn(R,EG1)*eg_mgmn(R,EG1)))$eg_adjmax;
 $endif.gen_band2
+$ifthen.cap_band2 %cap_band%==on
+vcp_l(R,EG)                         =sum(L$(M_EGCAP(EG,L) and FL_IL(R,'ELE',L)),VS.l(R,'ELE',L));
+res_cpx_l(R,EG)                     =RES_CPX.l(R,EG);
+res_cpn_l(R,EG)                     =RES_CPN.l(R,EG);
+cpadj(R,EG)                         =cpadj_p(R,EG);
+cpref(R,EG)                         =cpref_p(R,EG);
+if(cp_on_t('%calc_year%'),
+* the limit applies only where the band is not met because the marginal value is then the penalty
+    cp_mgmx(R,EG)                   =EQ_CPMX.m(R,EG);
+    cp_mgmn(R,EG)                   =EQ_CPMN.m(R,EG);
+    cp_mgmx(R,EG)$(RES_CPX.l(R,EG) gt 1e-4)=max(-cp_adjmax,min(cp_adjmax,EQ_CPMX.m(R,EG)));
+    cp_mgmn(R,EG)$(RES_CPN.l(R,EG) gt 1e-4)=max(-cp_adjmax,min(cp_adjmax,EQ_CPMN.m(R,EG)));
+    cpadj(R,EG)                     =(cp_mgmx(R,EG)+cp_mgmn(R,EG))$cp_adjmax;
+    cpref(R,EG)                     =sum(L$(M_EGCAP(EG,L) and FL_IL(R,'ELE',L)),VR.l(R,'ELE',L));
+);
+$endif.cap_band2
 $ifthen.bld_band2 %bld_band%==on
 vb_l(R,BG)                          =VB.l(R,BG);
 res_bgx_l(R,BG)                     =RES_BGX.l(R,BG);
