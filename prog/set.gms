@@ -57,6 +57,8 @@ $if %bld_band%==on M_BG(BG,I,J,L) 'share group mapping to service and devices'
 $if %bld_band%==on BGF(BG)  'share groups by fuel'
 $if %bld_band%==on L_BGBAN(L) 'devices not installed in the years of the share band'
 $if %bld_band%==on I_BG(I)  'sectors of the share groups'
+$if %prd_band%==on PG       'production group for the production band'
+$if %prd_band%==on M_PG(PG,I,L) 'production group mapping to sector and device'
     FL_DMPG(R,I,L,J,L,J)
     FL_DMPG2(R,I,L,J)
     FL_LH(R,L,H)            'technology cohort term'
