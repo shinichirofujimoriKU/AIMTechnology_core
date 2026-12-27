@@ -90,6 +90,7 @@ $ifthen.bld_band %bld_band%==on
     bgmx(R,BG)          'upper bound of the share in the calculation year'
     bgmn(R,BG)          'lower bound of the share in the calculation year'
     bg_on_t(H)          'one in the years of the share band'
+$if %trs_ban%==on trban_on_t(H) 'one in the years when the road vehicles of L_TRBAN are not installed'
     bg_pen              'penalty on service output outside the band in USD per GJ'
     bg_adjmax           'limit of the marginal value in USD per GJ where the band is not met (zero for no adjustment)'
     bg_adj_t(H)         'fraction of the cost adjustment applied in each year'

@@ -9,6 +9,7 @@ $if %cap_band%==on $load cpmx_t,cpmn_t,cp_on_t,cp_pen,cp_adjmax,cp_adj_t
 $if %prd_band%==on $load PG,M_PG,pgmx_t,pgmn_t,pg_on_t,pg_pen,pg_adjmax,pg_norm,pg_adj_t
 $if %gen_eff%==on $load M_EGK,M_EGL,K_EGCO2,eg_eff_t,eg_effw_t,eg_effref
 $if %bld_band%==on $load BG,M_BG,BGF,L_BGBAN,I_BG,bgmx_t,bgmn_t,bg_on_t,bg_pen,bg_adjmax,bg_adj_t
+$if %trs_ban%==on $load L_TRBAN,trban_on_t
 $if %en_adj%==on $load en_mul_t,en_add_t
 $gdxin
 

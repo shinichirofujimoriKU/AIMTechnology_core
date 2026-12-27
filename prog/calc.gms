@@ -372,6 +372,7 @@ romn(R,I_BG,L)$bg_on_t('%calc_year%')                           =0;
 tumx(R,I_BG,ML)$bg_on_t('%calc_year%')                          =0;
 tumn(R,I_BG,ML)$bg_on_t('%calc_year%')                          =0;
 VR.up(R,I_BG,L_BGBAN)$(FL_IL(R,I_BG,L_BGBAN) and bg_on_t('%calc_year%'))=0;
+$if %trs_ban%==on VR.up(R,I,L_TRBAN)$(FL_IL(R,I,L_TRBAN) and trban_on_t('%calc_year%'))=0;
 VBS.up(R,BG)                                                    =bgref_p(R,BG);
 $endif.bld_band3
 
