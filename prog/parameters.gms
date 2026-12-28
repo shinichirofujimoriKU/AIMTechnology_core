@@ -73,6 +73,28 @@ $ifthen.prd_band %prd_band%==on
     res_pgx_l(R,PG)     'production above the band in PJ'
     res_pgn_l(R,PG)     'production below the band in PJ'
 $endif.prd_band
+$ifthen.fsh_band %fsh_band%==on
+    fgmx_t(R,FG,H)      'upper bound of the share of the fuel group in the energy input of its sectors'
+    fgmn_t(R,FG,H)      'lower bound of the share of the fuel group'
+    fgmx(R,FG)          'upper bound of the share in the calculation year'
+    fgmn(R,FG)          'lower bound of the share in the calculation year'
+    fg_on_t(H)          'one in the years of the fuel share band whose marginal values give the cost adjustment'
+    fg_pen              'penalty on energy input outside the band in USD per GJ'
+    fg_adjmax           'limit of the cost adjustment carried over from the last year of the band in USD per GJ (zero for no adjustment)'
+    fg_adj_t(H)         'fraction of the cost adjustment applied in each year'
+    fg_mgmx(R,FG)       'marginal value of the upper band limited where the band is not met'
+    fg_mgmn(R,FG)       'marginal value of the lower band limited where the band is not met'
+    fgadj(R,FG)         'cost adjustment on the energy input of the fuel group from the marginal values of the band in USD per GJ'
+    fgadj_p(R,FG)       'cost adjustment in the previous year'
+    fgref(R,FG)         'energy input in the last year of the band in PJ (limit of the input receiving a negative adjustment)'
+    fgref_p(R,FG)       'energy input in the last year of the band from the previous year file'
+    fgcost(R,FG)        'cost adjustment on the energy input used in the objective function in the calculation year'
+    vfg_l(R,FG)         'energy input of the fuel group in PJ'
+    res_fgx_l(R,FG)     'energy input above the band in PJ'
+    res_fgn_l(R,FG)     'energy input below the band in PJ'
+    thref(R,I,L,J)      'service share of the devices of L_FGREL in the last year of the band (least upper share limit afterwards)'
+    thref_p(R,I,L,J)    'service share of the last year of the band from the previous year file'
+$endif.fsh_band
 $ifthen.gen_eff %gen_eff%==on
     eg_eff_t(R,EG,H)    'target net efficiency of power plants by generation group'
     eg_effw_t(H)        'weight of the efficiency factor in each year'

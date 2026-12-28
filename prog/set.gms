@@ -60,6 +60,9 @@ $if %trs_ban%==on L_TRBAN(L) 'road vehicles not installed in the years of the IE
 $if %bld_band%==on I_BG(I)  'sectors of the share groups'
 $if %prd_band%==on PG       'production group for the production band'
 $if %prd_band%==on M_PG(PG,I,L) 'production group mapping to sector and device'
+$if %fsh_band%==on FG       'fuel group for the fuel share band'
+$if %fsh_band%==on M_FG(FG,I,K) 'fuel group mapping to sector and energy input'
+$if %fsh_band%==on L_FGREL(L) 'devices whose share limits are released in the years of the fuel share band'
     FL_DMPG(R,I,L,J,L,J)
     FL_DMPG2(R,I,L,J)
     FL_LH(R,L,H)            'technology cohort term'

@@ -7,6 +7,7 @@ $load phi_t,xi_t,scn_t,scr_t,scp_t,v_year,alpha,tn,emtax_t,res_end_up,essc,tumx_
 $if %gen_band%==on $load EG,M_EG,egmx_t,egmn_t,eg_shr,eg_pen,eg_adjmax,eg_adj_t,MK_EG,eg_relax_t,M_EGCAP,eg_idc
 $if %cap_band%==on $load cpmx_t,cpmn_t,cp_on_t,cp_pen,cp_adjmax,cp_adj_t
 $if %prd_band%==on $load PG,M_PG,pgmx_t,pgmn_t,pg_on_t,pg_pen,pg_adjmax,pg_norm,pg_adj_t
+$if %fsh_band%==on $load FG,M_FG,L_FGREL,fgmx_t,fgmn_t,fg_on_t,fg_pen,fg_adjmax,fg_adj_t
 $if %gen_eff%==on $load M_EGK,M_EGL,K_EGCO2,eg_eff_t,eg_effw_t,eg_effref
 $if %bld_band%==on $load BG,M_BG,BGF,L_BGBAN,I_BG,bgmx_t,bgmn_t,bg_on_t,bg_pen,bg_adjmax,bg_adj_t
 $if %trs_ban%==on $load L_TRBAN,trban_on_t
@@ -39,6 +40,9 @@ $if %cap_band%==on cpadj_p(R,EG)=0;
 $if %cap_band%==on cpref_p(R,EG)=0;
 $if %prd_band%==on pgadj_p(R,PG)=0;
 $if %prd_band%==on pgref_p(R,PG)=0;
+$if %fsh_band%==on fgadj_p(R,FG)=0;
+$if %fsh_band%==on fgref_p(R,FG)=0;
+$if %fsh_band%==on thref_p(R,I,L,J)=0;
 $if %gen_eff%==on egmul_p(R,EG)=0;
 $if %gen_eff%==on vg_p(R,EG)=0;
 $if %bld_band%==on bgadj_p(R,BG)=0;
@@ -51,6 +55,7 @@ $load ve_p=ve_l,vq_p=vq_l,vs_p=vs_l,vx_p=vx_l,vr_p=vr_l,vserv_p=vserv_l,res_occ_
 $if %gen_band%==on $load egadj_p=egadj,egref_p=egref,egidle_p=egidle
 $if %cap_band%==on $load cpadj_p=cpadj,cpref_p=cpref
 $if %prd_band%==on $load pgadj_p=pgadj,pgref_p=pgref
+$if %fsh_band%==on $load fgadj_p=fgadj,fgref_p=fgref,thref_p=thref
 $if %gen_eff%==on $load egmul_p=egmul,vg_p=vg_l
 $if %bld_band%==on $load bgadj_p=bgadj,bgref_p=bgref
 $gdxin
