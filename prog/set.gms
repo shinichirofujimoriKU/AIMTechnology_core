@@ -45,6 +45,24 @@ Set
     FL_INTJ(INT,J)
     FL_NOTINT_K(K)
     FL_NOTINT_J(J)
+    EG               'generation group for the generation band'
+    M_EGCAP(EG,L)    'generation group mapping to wind and solar capacity'
+    MK_EG(MK)        'energy supply limits released in the years of the generation band'
+    M_EG(EG,L,J)     'generation group mapping to device and output'
+    M_EGK(EG,K)      'generation group and fuel input of power plants'
+    M_EGL(EG,L)      'generation group and power plants of which the efficiency is fitted'
+    K_EGCO2(K)       'captured CO2 of power plants with CCS'
+    BG               'share group in buildings and other industries'
+    M_BG(BG,I,J,L)   'share group mapping to service and devices'
+    BGF(BG)          'share groups by fuel'
+    L_BGBAN(L)       'devices not installed in the years of the share band'
+    L_TRBAN(L)       'road vehicles not installed in the years of the IEA calibration'
+    I_BG(I)          'sectors of the share groups'
+    PG               'production group for the production band'
+    M_PG(PG,I,L)     'production group mapping to sector and device'
+    FG               'fuel group for the fuel share band'
+    M_FG(FG,I,K)     'fuel group mapping to sector and energy input'
+    L_FGREL(L)       'devices whose share limits are released in the years of the fuel share band'
     FL_DMPG(R,I,L,J,L,J)
     FL_DMPG2(R,I,L,J)
     FL_LH(R,L,H)            'technology cohort term'

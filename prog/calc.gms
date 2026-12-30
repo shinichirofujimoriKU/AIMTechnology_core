@@ -15,8 +15,42 @@ Positive Variables
     RES_END(MR,INT)         'slack variable for input output balance'
     RES_SERV(R,I,J)         'slack variable service demand'
     DVPG(R,I,L,J,dummy2)    'dummy variable for hourly power generation change'
+    VG(R,EG)                'generation by group'
+    VGS(R,EG)               'generation receiving a negative cost adjustment'
+    RES_EGX(R,EG)           'slack variable for generation above the band'
+    RES_EGN(R,EG)           'slack variable for generation below the band'
+    RES_CPX(R,EG)           'slack variable for wind and solar capacity above the band'
+    RES_CPN(R,EG)           'slack variable for wind and solar capacity below the band'
+    VRS(R,EG)               'new wind and solar capacity receiving a negative cost adjustment'
+    RES_PGX(R,PG)           'slack variable for fuel production above the band'
+    RES_PGN(R,PG)           'slack variable for fuel production below the band'
+    VPGS(R,PG)              'fuel production receiving a negative cost adjustment'
+    RES_FGX(R,FG)           'slack variable for energy input of the fuel group above the share band'
+    RES_FGN(R,FG)           'slack variable for energy input of the fuel group below the share band'
+    VFGS(R,FG)              'energy input of the fuel group receiving a negative cost adjustment'
+    VB(R,BG)                'service output by share group'
+    VBS(R,BG)               'service output receiving a negative cost adjustment'
+    RES_BGX(R,BG)           'slack variable for output above the share band'
+    RES_BGN(R,BG)           'slack variable for output below the share band'
 ;
 Equations
+    EQ_EG(R,EG)             'generation by group'
+    EQ_EGS(R,EG)            'generation receiving a negative cost adjustment'
+    EQ_EGMX(R,EG)           'Max generation constraints'
+    EQ_EGMN(R,EG)           'Min generation constraints'
+    EQ_CPMX(R,EG)           'Max wind and solar capacity constraints'
+    EQ_CPMN(R,EG)           'Min wind and solar capacity constraints'
+    EQ_CPS(R,EG)            'new capacity receiving a negative cost adjustment'
+    EQ_PGMX(R,PG)           'Max fuel production constraints'
+    EQ_PGMN(R,PG)           'Min fuel production constraints'
+    EQ_PGS(R,PG)            'fuel production receiving a negative cost adjustment'
+    EQ_FGMX(R,FG)           'Max share constraints of the fuel groups'
+    EQ_FGMN(R,FG)           'Min share constraints of the fuel groups'
+    EQ_FGS(R,FG)            'energy input receiving a negative cost adjustment'
+    EQ_BG(R,BG)             'service output by share group'
+    EQ_BGS(R,BG)            'service output receiving a negative cost adjustment'
+    EQ_BGMX(R,BG)           'Max share constraints of the share groups'
+    EQ_BGMN(R,BG)           'Min share constraints of the share groups'
     EQ_SVC(R,I,J)           'service demand calculation'
     EQ_SDC(R,I,J)           'service demand balances'
     EQ_ENG(R,I,K)           'energy balances'
@@ -101,12 +135,66 @@ EQ_EMISS(R,I,M)..
     VQ(R,I,M) =e= sum(K$FL_IK(R,I,K),gas(R,I,K,M)*VE(R,I,K));
 EQ_GEC(MQ,MG)$(qmax(MQ,MG) ne inf)..
     qmax(MQ,MG) =g= sum(M$M_MG(M,MG),sum((R,I)$M_MQ(R,I,MQ),VQ(R,I,M)));
+$ifthen.gen_band1 %gen_band%==on
+Alias (EG,EG1);
+EQ_EG(R,EG)..
+    VG(R,EG) =e= sum((L,J)$(M_EG(EG,L,J) and FL_ILJ(R,'ELE',L,J)),(1+phi(R,'ELE',L,J))*a(R,'ELE',L,J)*VX(R,'ELE',L));
+EQ_EGS(R,EG)$(egcost(R,EG) lt 0)..
+    VG(R,EG) =g= VGS(R,EG);
+EQ_EGMX(R,EG)$egmx(R,EG)..
+    egmx(R,EG)*(1-eg_shr+eg_shr*sum(EG1,VG(R,EG1)))+RES_EGX(R,EG) =g= VG(R,EG);
+EQ_EGMN(R,EG)$egmn(R,EG)..
+    egmn(R,EG)*(1-eg_shr+eg_shr*sum(EG1,VG(R,EG1)))-RES_EGN(R,EG) =l= VG(R,EG);
+$endif.gen_band1
+$ifthen.cap_band1 %cap_band%==on
+EQ_CPMX(R,EG)$cpmx(R,EG)..
+    cpmx(R,EG)+RES_CPX(R,EG) =g= sum(L$(M_EGCAP(EG,L) and FL_IL(R,'ELE',L)),VS(R,'ELE',L));
+EQ_CPMN(R,EG)$cpmn(R,EG)..
+    cpmn(R,EG)-RES_CPN(R,EG) =l= sum(L$(M_EGCAP(EG,L) and FL_IL(R,'ELE',L)),VS(R,'ELE',L));
+EQ_CPS(R,EG)$(cpcost(R,EG) lt 0)..
+    sum(L$(M_EGCAP(EG,L) and FL_IL(R,'ELE',L)),VR(R,'ELE',L)) =g= VRS(R,EG);
+$endif.cap_band1
+$ifthen.prd_band1 %prd_band%==on
+EQ_PGMX(R,PG)$pgmx(R,PG)..
+    pgmx(R,PG)+RES_PGX(R,PG) =g= sum((I,L)$(M_PG(PG,I,L) and FL_IL(R,I,L)),VX(R,I,L));
+EQ_PGMN(R,PG)$pgmn(R,PG)..
+    pgmn(R,PG)-RES_PGN(R,PG) =l= sum((I,L)$(M_PG(PG,I,L) and FL_IL(R,I,L)),VX(R,I,L));
+EQ_PGS(R,PG)$(pgcost(R,PG) lt 0)..
+    sum((I,L)$(M_PG(PG,I,L) and FL_IL(R,I,L)),VX(R,I,L)) =g= VPGS(R,PG);
+$endif.prd_band1
+$ifthen.fsh_band1 %fsh_band%==on
+* share of a fuel group in the energy input of all fuel groups of the region (the groups share their sectors)
+Alias (FG,FG1);
+EQ_FGMX(R,FG)$fgmx(R,FG)..
+    fgmx(R,FG)*sum((FG1,I,K)$(M_FG(FG1,I,K) and FL_IK(R,I,K)),VE(R,I,K))+RES_FGX(R,FG) =g= sum((I,K)$(M_FG(FG,I,K) and FL_IK(R,I,K)),VE(R,I,K));
+EQ_FGMN(R,FG)$fgmn(R,FG)..
+    fgmn(R,FG)*sum((FG1,I,K)$(M_FG(FG1,I,K) and FL_IK(R,I,K)),VE(R,I,K))-RES_FGN(R,FG) =l= sum((I,K)$(M_FG(FG,I,K) and FL_IK(R,I,K)),VE(R,I,K));
+EQ_FGS(R,FG)$(fgcost(R,FG) lt 0)..
+    sum((I,K)$(M_FG(FG,I,K) and FL_IK(R,I,K)),VE(R,I,K)) =g= VFGS(R,FG);
+$endif.fsh_band1
+$ifthen.bld_band1 %bld_band%==on
+Alias (BG,BG1);
+EQ_BG(R,BG)..
+    VB(R,BG) =e= sum((I,J,L)$(M_BG(BG,I,J,L) and FL_ILJ(R,I,L,J)),(1+phi(R,I,L,J))*a(R,I,L,J)*VX(R,I,L));
+EQ_BGS(R,BG)$(bgcost(R,BG) lt 0)..
+    VB(R,BG) =g= VBS(R,BG);
+EQ_BGMX(R,BG)$bgmx(R,BG)..
+    bgmx(R,BG)*sum((I,J)$sum(L$M_BG(BG,I,J,L),1),VD(R,I,J))+RES_BGX(R,BG) =g= VB(R,BG);
+EQ_BGMN(R,BG)$bgmn(R,BG)..
+    bgmn(R,BG)*sum((I,J)$sum(L$M_BG(BG,I,J,L),1),VD(R,I,J))-RES_BGN(R,BG) =l= VB(R,BG);
+$endif.bld_band1
 EQ_TCE..
     VTC =e= sum((R,I,L)$FL_IL(R,I,L),VX(R,I,L)*go(R,I,L))
             +sum((R,I,K)$FL_IK(R,I,K),VE(R,I,K)*ge(R,I,K))
             +sum((R,I,L)$FL_IL(R,I,L),cn(R,I,L)*VR(R,I,L)+cp(R,I,L)*VP(R,I,L))
 $if %TECH_RETROFIT%==on +sum((R,I,L,L1)$FL_ILR(R,I,L,L1),sum(H$FL_LH(R,L,H),cr(R,I,L,L1,H)*VC(R,I,L,L1,H)))
             +sum((R,I,M),VQ(R,I,M)*sum(MG$M_MG(M,MG),sum(MQ$M_MQ(R,I,MQ),emtax(MQ,MG))))
+$if %gen_band%==on +sum((R,ELE_CAP_VRE)$FL_IL(R,'ELE',ELE_CAP_VRE),RES_OCC(R,'ELE',ELE_CAP_VRE)*a(R,'ELE',ELE_CAP_VRE,'EE_YTL'))*eg_idc
+$if %gen_band%==on +sum((R,EG),RES_EGX(R,EG)+RES_EGN(R,EG))*eg_pen+sum((R,EG),VG(R,EG)*max(0,egcost(R,EG))+VGS(R,EG)*min(0,egcost(R,EG)))
+$if %cap_band%==on +sum((R,EG),RES_CPX(R,EG)+RES_CPN(R,EG))*cp_pen+sum((R,EG),sum(L$(M_EGCAP(EG,L) and FL_IL(R,'ELE',L)),VR(R,'ELE',L))*max(0,cpcost(R,EG))+VRS(R,EG)*min(0,cpcost(R,EG)))
+$if %prd_band%==on +sum((R,PG),RES_PGX(R,PG)+RES_PGN(R,PG))*pg_pen+sum((R,PG),sum((I,L)$(M_PG(PG,I,L) and FL_IL(R,I,L)),VX(R,I,L))*max(0,pgcost(R,PG))+VPGS(R,PG)*min(0,pgcost(R,PG)))
+$if %fsh_band%==on +sum((R,FG),RES_FGX(R,FG)+RES_FGN(R,FG))*fg_pen+sum((R,FG),sum((I,K)$(M_FG(FG,I,K) and FL_IK(R,I,K)),VE(R,I,K))*max(0,fgcost(R,FG))+VFGS(R,FG)*min(0,fgcost(R,FG)))
+$if %bld_band%==on +sum((R,BG),RES_BGX(R,BG)+RES_BGN(R,BG))*bg_pen+sum((R,BG),VB(R,BG)*max(0,bgcost(R,BG))+VBS(R,BG)*min(0,bgcost(R,BG)))
             +sum((R,I,L,J,dummy2)$FL_DMPG2(R,I,L,J),DVPG(R,I,L,J,dummy2))*0.001;
 EQ_DMPG(R,I,L,J,L1,J1)$FL_DMPG(R,I,L,J,L1,J1)..
     (1+phi(R,I,L,J))*a(R,I,L,J)*VX(R,I,L)+DVPG(R,I,L,J,'1') =e= (1+phi(R,I,L1,J1))*a(R,I,L1,J1)*VX(R,I,L1)+DVPG(R,I,L1,J1,'2');
@@ -119,6 +207,11 @@ $if %TECH_RETROFIT%==on EQ_STRMX,EQ_STRMN,
     EQ_OCC,
     EQ_STK,EQ_STR,EQ_STP,
     EQ_EMISS,EQ_GEC,
+$if %gen_band%==on EQ_EG,EQ_EGS,EQ_EGMX,EQ_EGMN,
+$if %cap_band%==on EQ_CPMX,EQ_CPMN,EQ_CPS,
+$if %prd_band%==on EQ_PGMX,EQ_PGMN,EQ_PGS,
+$if %fsh_band%==on EQ_FGMX,EQ_FGMN,EQ_FGS,
+$if %bld_band%==on EQ_BG,EQ_BGS,EQ_BGMX,EQ_BGMN,
     EQ_TCE
     EQ_DMPG
     /
@@ -138,6 +231,12 @@ Parameter
     res_serv_l(R,I,J)   'slack variable for service demand'
     dvpg_l(R,I,L,J,dummy2) 'dummy variable for hourly power generation change'
     ssc_unload(R,I,L,H) 'stock with ages time series'
+    vg_l(R,EG)          'generation by group in PJ'
+    res_egx_l(R,EG)     'generation above the band in PJ'
+    res_egn_l(R,EG)     'generation below the band in PJ'
+    vb_l(R,BG)          'service output by share group in PJ'
+    res_bgx_l(R,BG)     'output above the share band in PJ'
+    res_bgn_l(R,BG)     'output below the share band in PJ'
     eq_eng_m(R,I,K)     'Marginal cost of energy'
     eq_svc_m(R,I,J)     'Marginal cost of service'
     eq_occ_m(R,I,L)     'Marginal cost of device operation'
@@ -162,6 +261,26 @@ year_inf                            =%endyr%;
 $batinclude %f_interp% emax 'ME,MK'     emax_t  'ME,MK'     'not K_EXRES(MK)'  
 $batinclude %f_interp% a    'R,I,L,J'   an_t    'R,I,L,J'   'FL_ILJ(R,I,L,J)'
 $batinclude %f_interp% e    'R,I,L,K'   en_t    'R,I,L,K'   'FL_ILK(R,I,L,K)'
+$if %en_adj%==on e(R,I,L,K)$en_mul_t(R,I,L,K,'%calc_year%')=e(R,I,L,K)*en_mul_t(R,I,L,K,'%calc_year%');
+$if %en_adj%==on e(R,I,L,K)$en_add_t(R,I,L,K,'%calc_year%')=e(R,I,L,K)+en_add_t(R,I,L,K,'%calc_year%');
+$ifthen.gen_eff %gen_eff%==on
+* Fuel inputs of power plants are scaled by generation group so that the average net efficiency (generation of the group
+* in the previous year over the fuel input at the activity of that year) meets the IEA up to GEN_IEA_END
+* (inc_prog/power/gen_iea.gms). The activity of the plants M_EGL exceeds the generation (by about 7% for coal), so the
+* generation is taken from the band (vg_p). eg_effref is used where the previous year has no generation.
+* The factor of GEN_IEA_END is kept in later years and fades with eg_effw_t.
+egeff_gen(R,EG)     =vg_p(R,EG);
+egeff_mix(R,EG)     =eg_effref(R,EG);
+egeff_mix(R,EG)$(egeff_gen(R,EG) gt 1 and sum((L,K)$(M_EGL(EG,L) and M_EGK(EG,K) and FL_ILK(R,'ELE',L,K)),vx_p(R,'ELE',L)*e(R,'ELE',L,K)) lt 0)
+                    =-egeff_gen(R,EG)/sum((L,K)$(M_EGL(EG,L) and M_EGK(EG,K) and FL_ILK(R,'ELE',L,K)),vx_p(R,'ELE',L)*e(R,'ELE',L,K));
+egmul(R,EG)         =egmul_p(R,EG);
+egmul(R,EG)$(eg_eff_t(R,EG,'%calc_year%') and egeff_mix(R,EG))=egeff_mix(R,EG)/eg_eff_t(R,EG,'%calc_year%');
+e(R,'ELE',L,K)$(FL_ILK(R,'ELE',L,K) and sum(EG$(M_EGL(EG,L) and M_EGK(EG,K) and egmul(R,EG)),1))
+                    =e(R,'ELE',L,K)*sum(EG$(M_EGL(EG,L) and M_EGK(EG,K)),1+(egmul(R,EG)-1)*eg_effw_t('%calc_year%'));
+* the captured CO2 of plants with CCS follows the fuel input, so that the capture rate is kept
+e(R,'ELE',L,K_EGCO2)$(FL_ILK(R,'ELE',L,K_EGCO2) and sum(EG$(M_EGL(EG,L) and egmul(R,EG)),1))
+                    =e(R,'ELE',L,K_EGCO2)*sum(EG$M_EGL(EG,L),1+(egmul(R,EG)-1)*eg_effw_t('%calc_year%'));
+$endif.gen_eff
 $batinclude %f_interp% romx 'R,I,L'     romx_t  'R,I,L'     'FL_IL(R,I,L)'
 $batinclude %f_interp% romn 'R,I,L'     romn_t  'R,I,L'     'FL_IL(R,I,L)'
 $batinclude %f_interp% phi  'R,I,L,J'   phi_t   'R,I,L,J'   'FL_ILJ(R,I,L,J)'
@@ -221,6 +340,28 @@ tumx(R,I,ML)$sum(L$M_ML(ML,L),FL_IL(R,I,L))                     =tumx_t(R,I,ML,'
 tumx(R,I,ML)$(sum(L_CAPDEC$M_ML(ML,L_CAPDEC),FL_IL(R,I,L_CAPDEC) and tumx_dec(R,I,L_CAPDEC)) and not tumx(R,I,ML)) =sum(L_CAPDEC$M_ML(ML,L_CAPDEC),tumx_dec(R,I,L_CAPDEC));
 tumn(R,I,ML)$sum(L$M_ML(ML,L),FL_IL(R,I,L))                     =tumn_t(R,I,ML,'%calc_year%');
 
+$if %gen_band%==on egmx(R,EG)                                   =egmx_t(R,EG,'%calc_year%');
+$if %gen_band%==on egmn(R,EG)                                   =egmn_t(R,EG,'%calc_year%');
+* after the last year of the band its marginal values are kept as cost adjustments
+$if %gen_band%==on egcost(R,EG)                                 =egadj_p(R,EG)*eg_adj_t('%calc_year%')$(not sum(EG1,egmx(R,EG1)));
+* the same for the capacity band of wind and solar power, whose adjustment applies to new capacity
+$if %cap_band%==on cpmx(R,EG)                                   =cpmx_t(R,EG,'%calc_year%');
+$if %cap_band%==on cpmn(R,EG)                                   =cpmn_t(R,EG,'%calc_year%');
+$if %cap_band%==on cpcost(R,EG)                                 =cpadj_p(R,EG)*cp_adj_t('%calc_year%')$(not cp_on_t('%calc_year%'));
+* the same for the production band of fossil fuels, whose adjustment applies to production
+$if %prd_band%==on pgmx(R,PG)                                   =pgmx_t(R,PG,'%calc_year%');
+$if %prd_band%==on pgmn(R,PG)                                   =pgmn_t(R,PG,'%calc_year%');
+$if %prd_band%==on pgcost(R,PG)                                 =pgadj_p(R,PG)*pg_adj_t('%calc_year%')$(not pg_on_t('%calc_year%'));
+* the same for the fuel share band, whose adjustment applies to the energy input of the fuel group;
+* the share limits of the devices of L_FGREL (for example blending) are released in the years of the band
+$if %fsh_band%==on fgmx(R,FG)                                   =fgmx_t(R,FG,'%calc_year%');
+$if %fsh_band%==on fgmn(R,FG)                                   =fgmn_t(R,FG,'%calc_year%');
+$if %fsh_band%==on fgcost(R,FG)                                 =fgadj_p(R,FG)*fg_adj_t('%calc_year%')$(not fg_on_t('%calc_year%'));
+$if %fsh_band%==on thmx(R,I,L_FGREL,J)$fg_on_t('%calc_year%')   =0;
+* after the band the upper share limits of these devices are at least the shares of the last year of the band
+$if %fsh_band%==on thmx(R,I,L_FGREL,J)$(thmx(R,I,L_FGREL,J) and not fg_on_t('%calc_year%')) =max(thmx(R,I,L_FGREL,J),thref_p(R,I,L_FGREL,J));
+* the idle share of wind and solar power in that year is carried over in the same way
+$if %gen_band%==on gam(R,'ELE',ELE_CAP_VRE)$(FL_IL(R,'ELE',ELE_CAP_VRE) and not sum(EG1,egmx(R,EG1))) =(1+gam(R,'ELE',ELE_CAP_VRE))*(1-sum(EG$M_EGCAP(EG,ELE_CAP_VRE),egidle_p(R,EG))*eg_adj_t('%calc_year%'))-1;
 emtax(MQ,MG)                                                    =emtax_t(MQ,MG,'%calc_year%');
 $if %ndc_cont%==on $ife %calc_year%>2030 $include '%1/inc_prog/ndc_cont.gms'
 $if %keep_carpri%==on emtax('%gas_sector%','%gas_type%')$(%calc_year% gt %cp_const_y%)=cp_const;
@@ -236,10 +377,40 @@ $if %techgrowth_con%==on  $ife not %calc_year%==%start_year% $include '%prog_dir
 * optional wrapper-side updates of the parameters of this year
 $if exist '%prog_dir%/inc_prog/calc_presolve.gms' $include '%prog_dir%/inc_prog/calc_presolve.gms'
 
+* limits on power supply which can conflict with the band are released in its years
+$if %gen_band%==on emax(ME,MK_EG)$eg_relax_t('%calc_year%')     =inf;
+$if %gen_band%==on emin(ME,MK_EG)$eg_relax_t('%calc_year%')     =0;
+
+$ifthen.bld_band3 %bld_band%==on
+bgmx(R,BG)                                                      =bgmx_t(R,BG,'%calc_year%');
+bgmn(R,BG)                                                      =bgmn_t(R,BG,'%calc_year%');
+* after the last year of the band its marginal values are kept as cost adjustments
+bgcost(R,BG)                                                    =bgadj_p(R,BG)*bg_adj_t('%calc_year%')$(not bg_on_t('%calc_year%'));
+* other limits in the sectors of the groups are released in the years of the band, and only the devices of the band can be installed
+ommx(R,I_BG,N,J)$bg_on_t('%calc_year%')                         =0;
+ommn(R,I_BG,N,J)$bg_on_t('%calc_year%')                         =0;
+thmx(R,I_BG,L,J)$bg_on_t('%calc_year%')                         =0;
+thmn(R,I_BG,L,J)$bg_on_t('%calc_year%')                         =0;
+chmx(R,I_BG,L,O)$bg_on_t('%calc_year%')                         =0;
+chmn(R,I_BG,L,O)$bg_on_t('%calc_year%')                         =0;
+romx(R,I_BG,L)$bg_on_t('%calc_year%')                           =0;
+romn(R,I_BG,L)$bg_on_t('%calc_year%')                           =0;
+tumx(R,I_BG,ML)$bg_on_t('%calc_year%')                          =0;
+tumn(R,I_BG,ML)$bg_on_t('%calc_year%')                          =0;
+VR.up(R,I_BG,L_BGBAN)$(FL_IL(R,I_BG,L_BGBAN) and bg_on_t('%calc_year%'))=0;
+$if %trs_ban%==on VR.up(R,I,L_TRBAN)$(FL_IL(R,I,L_TRBAN) and trban_on_t('%calc_year%'))=0;
+VBS.up(R,BG)                                                    =bgref_p(R,BG);
+$endif.bld_band3
+
 * bound settings
 
 RES_END.up(MR,INT)$MR_INT(MR,INT)                               =res_end_up(MR,INT,'%calc_year%');
 RES_OCC.fx(R,'ELE',ELE_CAP_VRE)                                 =0;
+$if %gen_band%==on RES_OCC.up(R,'ELE',ELE_CAP_VRE)$eg_relax_t('%calc_year%')=inf;
+$if %gen_band%==on VGS.up(R,EG)                                 =egref_p(R,EG);
+$if %cap_band%==on VRS.up(R,EG)                                 =cpref_p(R,EG);
+$if %prd_band%==on VPGS.up(R,PG)                                =pgref_p(R,PG);
+$if %fsh_band%==on VFGS.up(R,FG)                                =fgref_p(R,FG);
 VP.fx(R,I,L)$(FL_IL(R,I,L) and not FL_RP(R,I,L))                =0;
 $if %reg_mode%==GLOBAL  VE.lo(R,I,K)$FL_IK(R,I,K)               =0;
 $if %reg_mode%==JPN     VE.lo(R,I,K)$FL_NOTINT_K(K)             =0;
@@ -291,6 +462,101 @@ res_occ_l(R,I,L)$FL_IL(R,I,L)       =RES_OCC.l(R,I,L);
 res_end_l(MR,INT)$MR_INT(MR,INT)    =RES_END.l(MR,INT);
 res_serv_l(R,I,J)$FL_IJ(R,I,J)      =RES_SERV.l(R,I,J);
 dvpg_l(R,I,L,J,dummy2)$FL_ILJ(R,I,L,J)=DVPG.l(R,I,L,J,dummy2);
+$if %gen_band%==on vg_l(R,EG)       =VG.l(R,EG);
+$if %gen_band%==on res_egx_l(R,EG)  =RES_EGX.l(R,EG);
+$if %gen_band%==on res_egn_l(R,EG)  =RES_EGN.l(R,EG);
+$ifthen.gen_band2 %gen_band%==on
+egadj_raw(R,EG)                     =EQ_EGMX.m(R,EG)+EQ_EGMN.m(R,EG)-eg_shr*sum(EG1,egmx(R,EG1)*EQ_EGMX.m(R,EG1)+egmn(R,EG1)*EQ_EGMN.m(R,EG1));
+egadj(R,EG)                         =egadj_p(R,EG);
+egref(R,EG)                         =egref_p(R,EG);
+egidle(R,EG)                        =egidle_p(R,EG);
+egidle(R,EG)$sum(EG1,egmx(R,EG1))   =0;
+egidle(R,EG)$(eg_adjmax and sum(EG1,egmx(R,EG1)) and sum(L$M_EGCAP(EG,L),a(R,'ELE',L,'EE_YTL')*VS.l(R,'ELE',L)))
+                                    =sum(L$M_EGCAP(EG,L),a(R,'ELE',L,'EE_YTL')*RES_OCC.l(R,'ELE',L))/sum(L$M_EGCAP(EG,L),a(R,'ELE',L,'EE_YTL')*VS.l(R,'ELE',L));
+egref(R,EG)$sum(EG1,egmx(R,EG1))    =VG.l(R,EG);
+* the limit applies only where the band is not met because the marginal value is then the penalty
+eg_mgmx(R,EG)                       =EQ_EGMX.m(R,EG);
+eg_mgmn(R,EG)                       =EQ_EGMN.m(R,EG);
+eg_mgmx(R,EG)$(RES_EGX.l(R,EG) gt 1e-4)=max(-eg_adjmax,min(eg_adjmax,EQ_EGMX.m(R,EG)));
+eg_mgmn(R,EG)$(RES_EGN.l(R,EG) gt 1e-4)=max(-eg_adjmax,min(eg_adjmax,EQ_EGMN.m(R,EG)));
+egadj(R,EG)$sum(EG1,egmx(R,EG1))    =(eg_mgmx(R,EG)+eg_mgmn(R,EG)-eg_shr*sum(EG1,egmx(R,EG1)*eg_mgmx(R,EG1)+egmn(R,EG1)*eg_mgmn(R,EG1)))$eg_adjmax;
+$endif.gen_band2
+$ifthen.cap_band2 %cap_band%==on
+vcp_l(R,EG)                         =sum(L$(M_EGCAP(EG,L) and FL_IL(R,'ELE',L)),VS.l(R,'ELE',L));
+res_cpx_l(R,EG)                     =RES_CPX.l(R,EG);
+res_cpn_l(R,EG)                     =RES_CPN.l(R,EG);
+cpadj(R,EG)                         =cpadj_p(R,EG);
+cpref(R,EG)                         =cpref_p(R,EG);
+if(cp_on_t('%calc_year%'),
+* the limit applies only where the band is not met because the marginal value is then the penalty
+    cp_mgmx(R,EG)                   =EQ_CPMX.m(R,EG);
+    cp_mgmn(R,EG)                   =EQ_CPMN.m(R,EG);
+    cp_mgmx(R,EG)$(RES_CPX.l(R,EG) gt 1e-4)=max(-cp_adjmax,min(cp_adjmax,EQ_CPMX.m(R,EG)));
+    cp_mgmn(R,EG)$(RES_CPN.l(R,EG) gt 1e-4)=max(-cp_adjmax,min(cp_adjmax,EQ_CPMN.m(R,EG)));
+    cpadj(R,EG)                     =(cp_mgmx(R,EG)+cp_mgmn(R,EG))$cp_adjmax;
+    cpref(R,EG)                     =sum(L$(M_EGCAP(EG,L) and FL_IL(R,'ELE',L)),VR.l(R,'ELE',L));
+);
+$endif.cap_band2
+$ifthen.prd_band2 %prd_band%==on
+vpg_l(R,PG)                         =sum((I,L)$(M_PG(PG,I,L) and FL_IL(R,I,L)),VX.l(R,I,L));
+res_pgx_l(R,PG)                     =RES_PGX.l(R,PG);
+res_pgn_l(R,PG)                     =RES_PGN.l(R,PG);
+pgadj(R,PG)                         =pgadj_p(R,PG);
+pgref(R,PG)                         =pgref_p(R,PG);
+if(pg_on_t('%calc_year%'),
+* the limit applies only where the band is not met because the marginal value is then the penalty
+    pg_mgmx(R,PG)                   =EQ_PGMX.m(R,PG);
+    pg_mgmn(R,PG)                   =EQ_PGMN.m(R,PG);
+    pg_mgmx(R,PG)$(RES_PGX.l(R,PG) gt 1e-4)=max(-pg_adjmax,min(pg_adjmax,EQ_PGMX.m(R,PG)));
+    pg_mgmn(R,PG)$(RES_PGN.l(R,PG) gt 1e-4)=max(-pg_adjmax,min(pg_adjmax,EQ_PGMN.m(R,PG)));
+* All regions are held by the band so that the level of the fuel price is not set by the band: the production-weighted mean
+* of the marginal values is taken out so that only the differences among regions are carried over. Regions outside the band
+* (production capacity too small or none) get no adjustment.
+    pg_ok(R,PG)                     =1$(pgmx(R,PG) and RES_PGX.l(R,PG) le 1e-4 and RES_PGN.l(R,PG) le 1e-4);
+    pg_mean(PG)                     =0;
+    pg_mean(PG)$(pg_norm and sum(R$pg_ok(R,PG),vpg_l(R,PG)))=sum(R$pg_ok(R,PG),(pg_mgmx(R,PG)+pg_mgmn(R,PG))*vpg_l(R,PG))/sum(R$pg_ok(R,PG),vpg_l(R,PG));
+    pgadj(R,PG)                     =(max(-pg_adjmax,min(pg_adjmax,pg_mgmx(R,PG)+pg_mgmn(R,PG)-pg_mean(PG)))$pg_ok(R,PG))$pg_adjmax;
+    pgref(R,PG)                     =vpg_l(R,PG);
+);
+$endif.prd_band2
+$ifthen.fsh_band2 %fsh_band%==on
+vfg_l(R,FG)                         =sum((I,K)$(M_FG(FG,I,K) and FL_IK(R,I,K)),VE.l(R,I,K));
+res_fgx_l(R,FG)                     =RES_FGX.l(R,FG);
+res_fgn_l(R,FG)                     =RES_FGN.l(R,FG);
+fgadj(R,FG)                         =fgadj_p(R,FG);
+fgref(R,FG)                         =fgref_p(R,FG);
+thref(R,I,L_FGREL,J)$FL_ILJ(R,I,L_FGREL,J) =thref_p(R,I,L_FGREL,J);
+if(fg_on_t('%calc_year%'),
+* the limit applies only where the band is not met because the marginal value is then the penalty
+    fg_mgmx(R,FG)                   =EQ_FGMX.m(R,FG);
+    fg_mgmn(R,FG)                   =EQ_FGMN.m(R,FG);
+    fg_mgmx(R,FG)$(RES_FGX.l(R,FG) gt 1e-4)=max(-fg_adjmax,min(fg_adjmax,EQ_FGMX.m(R,FG)));
+    fg_mgmn(R,FG)$(RES_FGN.l(R,FG) gt 1e-4)=max(-fg_adjmax,min(fg_adjmax,EQ_FGMN.m(R,FG)));
+* the input of every group is also in the total of the shares, as in the share band of buildings
+    fgadj(R,FG)                     =(max(-fg_adjmax,min(fg_adjmax,fg_mgmx(R,FG)+fg_mgmn(R,FG)
+                                        -sum(FG1,fgmx(R,FG1)*fg_mgmx(R,FG1)+fgmn(R,FG1)*fg_mgmn(R,FG1)))))$fg_adjmax;
+    fgref(R,FG)                     =vfg_l(R,FG);
+    thref(R,I,L_FGREL,J)$(FL_ILJ(R,I,L_FGREL,J) and VD.l(R,I,J) gt 0)
+                                    =(1+phi(R,I,L_FGREL,J))*a(R,I,L_FGREL,J)*VX.l(R,I,L_FGREL)/VD.l(R,I,J)+1e-4;
+);
+$endif.fsh_band2
+$ifthen.bld_band2 %bld_band%==on
+vb_l(R,BG)                          =VB.l(R,BG);
+res_bgx_l(R,BG)                     =RES_BGX.l(R,BG);
+res_bgn_l(R,BG)                     =RES_BGN.l(R,BG);
+bgadj(R,BG)                         =bgadj_p(R,BG);
+bgref(R,BG)                         =bgref_p(R,BG);
+bg_mgmx(R,BG)                       =EQ_BGMX.m(R,BG);
+bg_mgmn(R,BG)                       =EQ_BGMN.m(R,BG);
+bg_mgmx(R,BG)$(RES_BGX.l(R,BG) gt 1e-4)=max(-bg_adjmax,min(bg_adjmax,EQ_BGMX.m(R,BG)));
+bg_mgmn(R,BG)$(RES_BGN.l(R,BG) gt 1e-4)=max(-bg_adjmax,min(bg_adjmax,EQ_BGMN.m(R,BG)));
+if(bg_on_t('%calc_year%'),
+    bgref(R,BG)                     =VB.l(R,BG);
+    bgadj(R,BG)                     =0;
+    bgadj(R,BGF)$bg_adjmax          =bg_mgmx(R,BGF)+bg_mgmn(R,BGF)
+        -sum(BG1$(BGF(BG1) and sum((I,J)$(sum(L$M_BG(BGF,I,J,L),1) and sum(L$M_BG(BG1,I,J,L),1)),1)),bgmx(R,BG1)*bg_mgmx(R,BG1)+bgmn(R,BG1)*bg_mgmn(R,BG1));
+);
+$endif.bld_band2
 ssc_unload(R,I,L,H)$(FL_IL(R,I,L) and v_year(H) le %calc_year%) $=ssc(R,I,L,H);
 eq_eng_m(R,I,K)$FL_IK(R,I,K)        =EQ_ENG.m(R,I,K);
 eq_svc_m(R,I,J)$FL_IJ(R,I,J)        =EQ_SVC.m(R,I,J);
