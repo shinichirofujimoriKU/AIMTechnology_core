@@ -9,7 +9,6 @@ Parameters
     age(H)              'Age of device'
     beta(L)             'shape parameter for Weibull'
     tn(R,L)             'lifetime of device'
-$ifthen.gen_band %gen_band%==on
     egmx_t(R,EG,H)      'upper bound of generation in PJ or in share of total generation'
     egmn_t(R,EG,H)      'lower bound of generation in PJ or in share of total generation'
     egmx(R,EG)          'upper bound of generation in the calculation year'
@@ -30,7 +29,6 @@ $ifthen.gen_band %gen_band%==on
     egref_p(R,EG)       'generation in the last year of the band in PJ from the previous year file'
     egadj_raw(R,EG)     'cost adjustment before applying the limit'
     egcost(R,EG)        'cost adjustment used in the objective function in the calculation year'
-$ifthen.cap_band %cap_band%==on
     cpmx_t(R,EG,H)      'upper bound of wind and solar capacity in GW'
     cpmn_t(R,EG,H)      'lower bound of wind and solar capacity in GW'
     cpmx(R,EG)          'upper bound of capacity in the calculation year'
@@ -49,8 +47,6 @@ $ifthen.cap_band %cap_band%==on
     vcp_l(R,EG)         'wind and solar capacity in GW'
     res_cpx_l(R,EG)     'capacity above the band in GW'
     res_cpn_l(R,EG)     'capacity below the band in GW'
-$endif.cap_band
-$ifthen.prd_band %prd_band%==on
     pgmx_t(R,PG,H)      'upper bound of fuel production in PJ'
     pgmn_t(R,PG,H)      'lower bound of fuel production in PJ'
     pgmx(R,PG)          'upper bound of production in the calculation year'
@@ -72,8 +68,6 @@ $ifthen.prd_band %prd_band%==on
     vpg_l(R,PG)         'production in PJ'
     res_pgx_l(R,PG)     'production above the band in PJ'
     res_pgn_l(R,PG)     'production below the band in PJ'
-$endif.prd_band
-$ifthen.fsh_band %fsh_band%==on
     fgmx_t(R,FG,H)      'upper bound of the share of the fuel group in the energy input of its sectors'
     fgmn_t(R,FG,H)      'lower bound of the share of the fuel group'
     fgmx(R,FG)          'upper bound of the share in the calculation year'
@@ -94,8 +88,6 @@ $ifthen.fsh_band %fsh_band%==on
     res_fgn_l(R,FG)     'energy input below the band in PJ'
     thref(R,I,L,J)      'service share of the devices of L_FGREL in the last year of the band (least upper share limit afterwards)'
     thref_p(R,I,L,J)    'service share of the last year of the band from the previous year file'
-$endif.fsh_band
-$ifthen.gen_eff %gen_eff%==on
     eg_eff_t(R,EG,H)    'target net efficiency of power plants by generation group'
     eg_effw_t(H)        'weight of the efficiency factor in each year'
     eg_effref(R,EG)     'efficiency used where the previous year has no generation'
@@ -104,15 +96,12 @@ $ifthen.gen_eff %gen_eff%==on
     egeff_mix(R,EG)     'average efficiency at the activity of the previous year before the factor'
     egmul(R,EG)         'factor on the fuel inputs of power plants'
     egmul_p(R,EG)       'factor in the previous year'
-$endif.gen_eff
-$endif.gen_band
-$ifthen.bld_band %bld_band%==on
     bgmx_t(R,BG,H)      'upper bound of the share of the group in the service'
     bgmn_t(R,BG,H)      'lower bound of the share of the group in the service'
     bgmx(R,BG)          'upper bound of the share in the calculation year'
     bgmn(R,BG)          'lower bound of the share in the calculation year'
     bg_on_t(H)          'one in the years of the share band'
-$if %trs_ban%==on trban_on_t(H) 'one in the years when the road vehicles of L_TRBAN are not installed'
+    trban_on_t(H) 'one in the years when the road vehicles of L_TRBAN are not installed'
     bg_pen              'penalty on service output outside the band in USD per GJ'
     bg_adjmax           'limit of the marginal value in USD per GJ where the band is not met (zero for no adjustment)'
     bg_adj_t(H)         'fraction of the cost adjustment applied in each year'
@@ -123,9 +112,8 @@ $if %trs_ban%==on trban_on_t(H) 'one in the years when the road vehicles of L_TR
     bgref(R,BG)         'service output in the last year of the band in PJ (limit of the output receiving a negative adjustment)'
     bgref_p(R,BG)       'service output in the last year of the band in PJ from the previous year file'
     bgcost(R,BG)        'cost adjustment used in the objective function in the calculation year'
-$endif.bld_band
-$if %en_adj%==on en_mul_t(R,I,L,K,H) 'multiplier of energy inputs in each year'
-$if %en_adj%==on en_add_t(R,I,L,K,H) 'energy inputs added per unit of activity in each year (negative)'
+    en_mul_t(R,I,L,K,H) 'multiplier of energy inputs in each year'
+    en_add_t(R,I,L,K,H) 'energy inputs added per unit of activity in each year (negative)'
     tr(R,L,H)           'expected lifetime of device retrofit'
     alpha(R,I,L)        'discount rate'
     gam(R,I,L)          'activity use level'
